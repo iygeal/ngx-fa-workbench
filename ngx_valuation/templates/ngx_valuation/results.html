@@ -193,7 +193,7 @@
                 <h3 class="text-sm font-bold text-indigo-400 uppercase tracking-widest flex items-center gap-2">
                     <span>📊</span> Master Financial Snapshot & Audit Table
                 </h3>
-                <p class="text-xs text-slate-400 mt-0.5">Complete side-by-side audit of manual inputs and calculated Layer 1 & 2 outputs.</p>
+                <p class="text-xs text-slate-400 mt-0.5">Complete side-by-side audit of scaled financial statement inputs (₦B/₦M) and calculated Layer 1 & 2 outputs.</p>
             </div>
             <span class="text-[10px] bg-emerald-500/20 text-emerald-400 font-bold px-2.5 py-1 rounded border border-emerald-500/30 uppercase">Audit Trail</span>
         </div>
@@ -203,7 +203,7 @@
                 <thead>
                     <tr class="bg-slate-950/80 text-xs font-bold uppercase text-slate-400 border-b border-slate-800">
                         <th class="py-3.5 px-6">Line Item / Analytical Metric</th>
-                        <th class="py-3.5 px-6 text-right">Value / Figure</th>
+                        <th class="py-3.5 px-6 text-right">Scaled Value & Raw ('000s)</th>
                         <th class="py-3.5 px-6 text-center">Classification / Verdict</th>
                     </tr>
                 </thead>
@@ -223,48 +223,67 @@
                         <td class="py-3 px-6 text-center"><span class="text-slate-500 text-xs uppercase font-semibold">Market Input</span></td>
                     </tr>
                     <tr>
-                        <td class="py-3 px-6 text-slate-400">Total Dividend Paid (000s)</td>
-                        <td class="py-3 px-6 text-right font-medium text-white">₦{{ analysis.total_div|floatformat:0|intcomma }}</td>
+                        <td class="py-3 px-6 text-slate-400">Total Dividend Paid</td>
+                        <td class="py-3 px-6 text-right font-medium text-white">
+                            ₦{{ analysis.total_div|to_billions }}
+                            <span class="text-xs text-slate-500 ml-1">(₦{{ analysis.total_div|floatformat:0|intcomma }}k)</span>
+                        </td>
                         <td class="py-3 px-6 text-center"><span class="text-slate-500 text-xs uppercase font-semibold">Distribution Input</span></td>
                     </tr>
 
                     <!-- SECTION 2: FINANCIAL STATEMENT INPUTS -->
                     <tr class="bg-slate-950/40 text-indigo-300 font-bold text-[11px] uppercase tracking-wider">
-                        <td colspan="3" class="py-2.5 px-6">2. Financial Statement Inputs (in 000s)</td>
+                        <td colspan="3" class="py-2.5 px-6">2. Financial Statement Inputs (Scaled from '000s)</td>
                     </tr>
                     <tr>
                         <td class="py-3 px-6 text-slate-400">{% if results.raw.is_bank %}Operating Revenue / Profit{% else %}Operating Profit (EBIT){% endif %}</td>
-                        <td class="py-3 px-6 text-right font-medium text-white">₦{{ analysis.operating_profit|floatformat:0|intcomma }}</td>
+                        <td class="py-3 px-6 text-right font-medium text-white">
+                            ₦{{ analysis.operating_profit|to_billions }}
+                            <span class="text-xs text-slate-500 ml-1">(₦{{ analysis.operating_profit|floatformat:0|intcomma }}k)</span>
+                        </td>
                         <td class="py-3 px-6 text-center"><span class="text-slate-500 text-xs uppercase font-semibold">Income Stmt</span></td>
                     </tr>
                     {% if not results.raw.is_bank %}
                     <tr>
                         <td class="py-3 px-6 text-slate-400">Finance Income & One-Off Gains (-)</td>
-                        <td class="py-3 px-6 text-right font-medium text-white">₦{{ analysis.finance_income|floatformat:0|intcomma }} | ₦{{ analysis.one_off_gains|floatformat:0|intcomma }}</td>
+                        <td class="py-3 px-6 text-right font-medium text-white">
+                            ₦{{ analysis.finance_income|to_billions }} | ₦{{ analysis.one_off_gains|to_billions }}
+                            <span class="block text-[11px] text-slate-500">(₦{{ analysis.finance_income|floatformat:0|intcomma }}k | ₦{{ analysis.one_off_gains|floatformat:0|intcomma }}k)</span>
+                        </td>
                         <td class="py-3 px-6 text-center"><span class="text-slate-500 text-xs uppercase font-semibold">Adjustments</span></td>
                     </tr>
                     {% endif %}
                     <tr>
                         <td class="py-3 px-6 text-slate-400">Tax Expenses & Profit After Tax (PAT)</td>
-                        <td class="py-3 px-6 text-right font-medium text-white">Tax: ₦{{ analysis.tax_expenses|floatformat:0|intcomma }} | PAT: ₦{{ analysis.profit_after_tax|floatformat:0|intcomma }}</td>
+                        <td class="py-3 px-6 text-right font-medium text-white">
+                            Tax: ₦{{ analysis.tax_expenses|to_billions }} | PAT: ₦{{ analysis.profit_after_tax|to_billions }}
+                            <span class="block text-[11px] text-slate-500">(Tax: ₦{{ analysis.tax_expenses|floatformat:0|intcomma }}k | PAT: ₦{{ analysis.profit_after_tax|floatformat:0|intcomma }}k)</span>
+                        </td>
                         <td class="py-3 px-6 text-center"><span class="text-slate-500 text-xs uppercase font-semibold">Bottom Line</span></td>
                     </tr>
                     <tr>
                         <td class="py-3 px-6 text-slate-400">{% if results.raw.is_bank %}Operating Expenses (Opex){% else %}Finance Cost (Interest){% endif %}</td>
-                        <td class="py-3 px-6 text-right font-medium text-white">₦{{ analysis.finance_cost|floatformat:0|intcomma }}</td>
+                        <td class="py-3 px-6 text-right font-medium text-white">
+                            ₦{{ analysis.finance_cost|to_billions }}
+                            <span class="text-xs text-slate-500 ml-1">(₦{{ analysis.finance_cost|floatformat:0|intcomma }}k)</span>
+                        </td>
                         <td class="py-3 px-6 text-center"><span class="text-slate-500 text-xs uppercase font-semibold">Cost Input</span></td>
                     </tr>
                     {% if not results.raw.is_bank %}
                     <tr>
                         <td class="py-3 px-6 text-slate-400">Net Operating Cash Flow & Capex (PPE)</td>
-                        <td class="py-3 px-6 text-right font-medium text-white">OCF: ₦{{ analysis.net_operating_cash_flow|floatformat:0|intcomma }} | Capex: ₦{{ analysis.capex_ppe|floatformat:0|intcomma }}</td>
+                        <td class="py-3 px-6 text-right font-medium text-white">
+                            OCF: ₦{{ analysis.net_operating_cash_flow|to_billions }} | Capex: ₦{{ analysis.capex_ppe|to_billions }}
+                            <span class="block text-[11px] text-slate-500">(OCF: ₦{{ analysis.net_operating_cash_flow|floatformat:0|intcomma }}k | Capex: ₦{{ analysis.capex_ppe|floatformat:0|intcomma }}k)</span>
+                        </td>
                         <td class="py-3 px-6 text-center"><span class="text-slate-500 text-xs uppercase font-semibold">Cash Flow Stmt</span></td>
                     </tr>
                     {% endif %}
                     <tr>
                         <td class="py-3 px-6 text-slate-400">Total Equity {% if not results.raw.is_bank %}& Total Debt{% endif %}</td>
                         <td class="py-3 px-6 text-right font-medium text-white">
-                            Equity: ₦{{ analysis.total_equity|floatformat:0|intcomma }}{% if not results.raw.is_bank %} | Debt: ₦{{ analysis.total_debt|floatformat:0|intcomma }}{% endif %}
+                            Equity: ₦{{ analysis.total_equity|to_billions }}{% if not results.raw.is_bank %} | Debt: ₦{{ analysis.total_debt|to_billions }}{% endif %}
+                            <span class="block text-[11px] text-slate-500">(Eq: ₦{{ analysis.total_equity|floatformat:0|intcomma }}k{% if not results.raw.is_bank %} | Debt: ₦{{ analysis.total_debt|floatformat:0|intcomma }}k{% endif %})</span>
                         </td>
                         <td class="py-3 px-6 text-center"><span class="text-slate-500 text-xs uppercase font-semibold">Balance Sheet</span></td>
                     </tr>
@@ -292,8 +311,11 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td class="py-3 px-6 text-slate-300 font-medium">NOPAT & Free Cash Flow (FCF) (000s)</td>
-                        <td class="py-3 px-6 text-right font-bold text-white">NOPAT: ₦{{ results.raw.nopat|floatformat:0|intcomma }} | FCF: ₦{{ results.raw.fcf|floatformat:0|intcomma }}</td>
+                        <td class="py-3 px-6 text-slate-300 font-medium">NOPAT & Free Cash Flow (FCF)</td>
+                        <td class="py-3 px-6 text-right font-bold text-white">
+                            NOPAT: ₦{{ results.raw.nopat|to_billions }} | FCF: ₦{{ results.raw.fcf|to_billions }}
+                            <span class="block text-[11px] font-normal text-slate-500">(NOPAT: ₦{{ results.raw.nopat|floatformat:0|intcomma }}k | FCF: ₦{{ results.raw.fcf|floatformat:0|intcomma }}k)</span>
+                        </td>
                         <td class="py-3 px-6 text-center">
                             {% if results.flags.is_cash_backed %}
                                 <span class="bg-emerald-500/20 text-emerald-400 font-bold px-2.5 py-0.5 rounded text-xs border border-emerald-500/30">CASH BACKED ({{ results.raw.fcf_conv }}%)</span>
