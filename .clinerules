@@ -1,0 +1,7 @@
+This is a Django project. Read existing code before editing.
+Use the existing virtual environment. Run: python manage.py check after changes.
+Do not edit migrations manually. Ask before makemigrations/migrate.
+Do not change settings.py, .env, or SECRET_KEY without asking.
+Make small changes, one feature at a time. Show plan first.
+Follow existing app structure, templates, and naming.
+Use Plan mode for new features unless I say Act.
