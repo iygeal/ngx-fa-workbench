@@ -4,6 +4,8 @@ import re
 from django.utils.text import slugify
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse
+from django.views.decorators.http import require_POST
+from django.utils.html import escape
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
@@ -13,6 +15,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from .forms import AnalysisForm
 from .models import IntrinsicAnalysis
 from .services import ValuationService
+from .templatetags.valuation_filters import markdown_format
 
 
 def home_view(request):
@@ -26,25 +29,13 @@ def home_view(request):
 def quick_scan_view(request):
     """
     Handles data entry for Layer 1 (Efficiency) & Layer 2 (Momentum) scan.
-    Saves raw inputs, calculates operational and momentum metrics via ValuationService,
-    fetches Gemini AI commentary, and redirects to the results view.
+    Saves raw inputs and redirects immediately to the results view.
+    Commentary is loaded asynchronously on the results page.
     """
     if request.method == "POST":
         form = AnalysisForm(request.POST)
         if form.is_valid():
-            # 1. Save raw manual inputs
             analysis = form.save()
-
-            # 2. Run mathematical calculations via Service Layer
-            results = ValuationService.calculate_layer1_metrics(analysis)
-
-            # 3. Generate AI Commentary
-            memo = ValuationService.get_ai_memo(analysis.ticker, results)
-
-            # 4. Save AI memo back to database record
-            analysis.ai_commentary = memo
-            analysis.save()
-
             return redirect('analysis_results', pk=analysis.pk)
     else:
         form = AnalysisForm()
@@ -53,6 +44,48 @@ def quick_scan_view(request):
         'form': form,
         'title': 'Layer 1 & 2: Valuation Scan'
     })
+
+
+def _render_commentary_error_fragment(message="Unable to generate AI Commentary at this time. Please try again."):
+    escaped_msg = escape(message)
+    return HttpResponse(
+        f'<div class="p-6 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">'
+        f'<div class="flex items-center gap-3 mb-2">'
+        f'<span class="text-xl">⚠️</span>'
+        f'<h4 class="font-bold text-rose-200">AI Commentary Unavailable</h4>'
+        f'</div>'
+        f'<p class="text-sm text-slate-300 mb-4">{escaped_msg}</p>'
+        f'<button type="button" onclick="loadCommentary()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2 rounded shadow transition cursor-pointer">'
+        f'<span>🔄</span> Retry Commentary Generation'
+        f'</button>'
+        f'</div>'
+    )
+
+
+@require_POST
+def generate_commentary_view(request, pk):
+    """
+    Asynchronously generates AI analyst commentary for a given IntrinsicAnalysis record.
+    Returns rendered HTML markdown fragment.
+    """
+    analysis = get_object_or_404(IntrinsicAnalysis, pk=pk)
+
+    # If already populated and valid, return cached commentary immediately
+    if analysis.ai_commentary and not analysis.ai_commentary.startswith("Error") and not analysis.ai_commentary.startswith("AI Commentary unavailable"):
+        return HttpResponse(markdown_format(analysis.ai_commentary))
+
+    try:
+        results = ValuationService.calculate_layer1_metrics(analysis)
+        memo = ValuationService.get_ai_memo(analysis.ticker, results)
+
+        if not memo or memo.startswith("Error") or memo.startswith("AI Commentary unavailable"):
+            return _render_commentary_error_fragment(memo or "Failed to receive commentary from AI service.")
+
+        analysis.ai_commentary = memo
+        analysis.save(update_fields=['ai_commentary'])
+        return HttpResponse(markdown_format(memo))
+    except Exception as e:
+        return _render_commentary_error_fragment(f"An unexpected error occurred: {str(e)}")
 
 
 def analysis_results_view(request, pk):

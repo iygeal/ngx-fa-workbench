@@ -5,3 +5,13 @@ Do not change settings.py, .env, or SECRET_KEY without asking.
 Make small changes, one feature at a time. Show plan first.
 Follow existing app structure, templates, and naming.
 Use Plan mode for new features unless I say Act.
+Financial inputs are stored in '000s; use the to_billions filter for display.
+Use Decimal for all financial calculations, never float.
+
+## Git
+- Only commit when I explicitly ask you to commit.
+- Before committing: run `git status -s` and `git diff --stat`, show me the file list.
+- Never commit .env, API keys, secrets, __pycache__, or db.sqlite3.
+- Use a clear commit message describing the change.
+- Only push after a successful commit, and only when I asked for push.
+- Never force push. Never `git reset --hard` or delete branches without asking.
